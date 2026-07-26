@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light dark;
@@ -28,6 +29,16 @@ body {
     background: #1c1d20;
     color: #f5f5f7;
   }
+}
+
+/* Explicit theme (e.g. an embedding host's data-theme toggle) always wins over the OS preference above. */
+:root.dark body {
+  background: #1c1d20;
+  color: #f5f5f7;
+}
+:root:not(.dark) body {
+  background: #eef0f3;
+  color: #1d1d1f;
 }
 
 ::-webkit-scrollbar {

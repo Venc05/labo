@@ -21,7 +21,7 @@ function normalize(s: string) {
   return s
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
 }
 
 const SECTION_KEYWORDS: Record<string, string[]> = {

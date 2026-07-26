@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useAtsStore } from './store'
 import type { Candidate, Job, Stage } from './types'
@@ -8,6 +8,12 @@ import { KanbanBoard } from './components/KanbanBoard'
 import { JobFormModal } from './components/JobFormModal'
 import { CandidateFormModal } from './components/CandidateFormModal'
 import { ConfirmDialog } from './components/ConfirmDialog'
+
+// PDF.js (with its inlined worker) is only needed on the CV checker page,
+// so it's kept out of the main bundle used by the day-to-day kanban tracker.
+const CvChecker = lazy(() =>
+  import('./components/CvChecker').then((m) => ({ default: m.CvChecker })),
+)
 
 type ModalState =
   | { type: 'none' }
@@ -31,6 +37,7 @@ function App() {
   const replaceAll = useAtsStore((s) => s.replaceAll)
 
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null)
+  const [page, setPage] = useState<'dashboard' | 'cv-checker'>('dashboard')
   const [search, setSearch] = useState('')
   const [modal, setModal] = useState<ModalState>({ type: 'none' })
 
@@ -93,8 +100,16 @@ function App() {
         jobs={filteredJobs}
         candidateCounts={candidateCounts}
         selectedJobId={selectedJobId}
+        activePage={page}
         onSelectJob={setSelectedJobId}
-        onSelectDashboard={() => setSelectedJobId(null)}
+        onSelectDashboard={() => {
+          setSelectedJobId(null)
+          setPage('dashboard')
+        }}
+        onSelectCvChecker={() => {
+          setSelectedJobId(null)
+          setPage('cv-checker')
+        }}
         search={search}
         onSearchChange={setSearch}
         onNewJob={() => setModal({ type: 'job-new' })}
@@ -155,6 +170,12 @@ function App() {
               />
             </div>
           </div>
+        ) : page === 'cv-checker' ? (
+          <Suspense
+            fallback={<p className="px-8 py-8 text-[13px] text-gray-400">Chargement…</p>}
+          >
+            <CvChecker />
+          </Suspense>
         ) : (
           <Dashboard jobs={jobs} candidates={candidates} onSelectJob={setSelectedJobId} />
         )}

@@ -1,12 +1,14 @@
-import { Download, LayoutGrid, Plus, Search, Upload } from 'lucide-react'
+import { Download, FileSearch, LayoutGrid, Plus, Search, Upload } from 'lucide-react'
 import type { Job } from '../types'
 
 export function Sidebar({
   jobs,
   candidateCounts,
   selectedJobId,
+  activePage,
   onSelectJob,
   onSelectDashboard,
+  onSelectCvChecker,
   search,
   onSearchChange,
   onNewJob,
@@ -16,8 +18,10 @@ export function Sidebar({
   jobs: Job[]
   candidateCounts: Record<string, number>
   selectedJobId: string | null
+  activePage: 'dashboard' | 'cv-checker'
   onSelectJob: (id: string) => void
   onSelectDashboard: () => void
+  onSelectCvChecker: () => void
   search: string
   onSearchChange: (v: string) => void
   onNewJob: () => void
@@ -50,14 +54,26 @@ export function Sidebar({
 
       <button
         onClick={onSelectDashboard}
-        className={`mx-2 mb-1 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium transition ${
-          selectedJobId === null
+        className={`mx-2 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium transition ${
+          selectedJobId === null && activePage === 'dashboard'
             ? 'bg-[#007aff] text-white'
             : 'text-gray-600 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10'
         }`}
       >
         <LayoutGrid size={13} />
         Vue d'ensemble
+      </button>
+
+      <button
+        onClick={onSelectCvChecker}
+        className={`mx-2 mb-1 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium transition ${
+          selectedJobId === null && activePage === 'cv-checker'
+            ? 'bg-[#007aff] text-white'
+            : 'text-gray-600 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10'
+        }`}
+      >
+        <FileSearch size={13} />
+        Vérifier un CV
       </button>
 
       <div className="mt-2 flex items-center justify-between px-4">

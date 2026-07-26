@@ -76,7 +76,7 @@ export function runAtsChecks(pdf: ParsedPdf): AtsReport {
       : "Quasiment aucun texte n'a pu être extrait — ton CV est probablement une image scannée ou un PDF exporté en mode image. La plupart des ATS ne pourront rien en lire.",
   })
 
-  const replacementChars = (fullText.match(/�/g) ?? []).length
+  const replacementChars = (fullText.match(/\uFFFD/g) ?? []).length
   const garbledRatio = fullText.length > 0 ? replacementChars / fullText.length : 0
   const clean = garbledRatio < 0.01
   checks.push({

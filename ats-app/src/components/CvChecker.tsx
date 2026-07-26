@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, FileUp, XCircle } from 'lucide-react'
-import { extractPdf } from '../lib/pdf'
+import { extractPdf, PdfExtractionError } from '../lib/pdf'
 import { runAtsChecks, type AtsReport } from '../lib/atsChecks'
 
 const VERDICT_COPY: Record<AtsReport['verdict'], { label: string; className: string }> = {
@@ -20,11 +20,13 @@ export function CvChecker() {
   const [report, setReport] = useState<AtsReport | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [technicalDetail, setTechnicalDetail] = useState<string | null>(null)
   const [showText, setShowText] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   async function handleFile(file: File) {
     setError(null)
+    setTechnicalDetail(null)
     setReport(null)
     setFileName(file.name)
 
@@ -38,8 +40,14 @@ export function CvChecker() {
     try {
       const pdf = await extractPdf(file)
       setReport(runAtsChecks(pdf))
-    } catch {
-      setError("Impossible de lire ce fichier — il est peut-être corrompu ou protégé par mot de passe.")
+    } catch (err) {
+      if (err instanceof PdfExtractionError) {
+        setError(err.message)
+        setTechnicalDetail(err.technicalDetail)
+      } else {
+        setError("Impossible de lire ce fichier pour une raison inconnue.")
+        setTechnicalDetail(err instanceof Error ? `${err.name}: ${err.message}` : String(err))
+      }
       setFileName(null)
     } finally {
       setLoading(false)
@@ -85,7 +93,21 @@ export function CvChecker() {
       </div>
 
       {loading && <p className="mt-4 text-[13px] text-gray-400">Analyse en cours…</p>}
-      {error && <p className="mt-4 text-[13px] text-rose-500">{error}</p>}
+      {error && (
+        <div className="mt-4">
+          <p className="text-[13px] text-rose-500">{error}</p>
+          {technicalDetail && (
+            <details className="mt-1">
+              <summary className="cursor-pointer text-[11.5px] text-gray-400">
+                Détail technique
+              </summary>
+              <pre className="mt-1 rounded-lg bg-black/[0.03] p-2 text-[11px] whitespace-pre-wrap text-gray-500 dark:bg-white/5 dark:text-gray-400">
+                {technicalDetail}
+              </pre>
+            </details>
+          )}
+        </div>
+      )}
 
       {report && (
         <div className="mt-6 space-y-4 animate-fade-in">

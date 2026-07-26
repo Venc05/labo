@@ -1,4 +1,5 @@
 import * as pdfjsLib from 'pdfjs-dist'
+import { InvalidPDFException, PasswordException } from 'pdfjs-dist'
 import workerSource from 'pdfjs-dist/build/pdf.worker.min.mjs?raw'
 
 // Inlined as a Blob URL (instead of a separate asset URL) so PDF parsing
@@ -29,9 +30,47 @@ export interface ParsedPdf {
   fullText: string
 }
 
+export type PdfErrorKind = 'password' | 'invalid' | 'unknown'
+
+export class PdfExtractionError extends Error {
+  kind: PdfErrorKind
+  technicalDetail: string
+
+  constructor(kind: PdfErrorKind, message: string, technicalDetail: string) {
+    super(message)
+    this.kind = kind
+    this.technicalDetail = technicalDetail
+  }
+}
+
 export async function extractPdf(file: File): Promise<ParsedPdf> {
   const buffer = await file.arrayBuffer()
-  const doc = await pdfjsLib.getDocument({ data: buffer }).promise
+
+  let doc
+  try {
+    doc = await pdfjsLib.getDocument({ data: buffer }).promise
+  } catch (err) {
+    const technicalDetail = err instanceof Error ? `${err.name}: ${err.message}` : String(err)
+    if (err instanceof PasswordException) {
+      throw new PdfExtractionError(
+        'password',
+        'Ce PDF est protégé par un mot de passe — retire la protection avant de le déposer ici.',
+        technicalDetail,
+      )
+    }
+    if (err instanceof InvalidPDFException) {
+      throw new PdfExtractionError(
+        'invalid',
+        "Ce fichier n'est pas un PDF valide (ou il est corrompu).",
+        technicalDetail,
+      )
+    }
+    throw new PdfExtractionError(
+      'unknown',
+      "Impossible de lire ce fichier pour une raison inconnue.",
+      technicalDetail,
+    )
+  }
 
   const pages: PdfPage[] = []
   for (let i = 1; i <= doc.numPages; i++) {

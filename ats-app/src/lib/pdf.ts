@@ -1,5 +1,5 @@
 import * as pdfjsLib from 'pdfjs-dist'
-import { InvalidPDFException, PasswordException } from 'pdfjs-dist'
+import { InvalidPDFException } from 'pdfjs-dist'
 import workerSource from 'pdfjs-dist/build/pdf.worker.min.mjs?raw'
 
 // Inlined as a Blob URL (instead of a separate asset URL) so PDF parsing
@@ -51,7 +51,7 @@ export async function extractPdf(file: File): Promise<ParsedPdf> {
     doc = await pdfjsLib.getDocument({ data: buffer }).promise
   } catch (err) {
     const technicalDetail = err instanceof Error ? `${err.name}: ${err.message}` : String(err)
-    if (err instanceof PasswordException) {
+    if (err instanceof Error && err.name === 'PasswordException') {
       throw new PdfExtractionError(
         'password',
         'Ce PDF est protégé par un mot de passe — retire la protection avant de le déposer ici.',
